@@ -43,6 +43,14 @@ app.use(express.json());
 
 let dbError = null; // last MongoDB connection error, shown on /api/health
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    service: "HyperV API",
+    status: "running",
+    health: "/api/health",
+  });
+});
+
 app.get("/api/health", (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
   res.status(dbUp ? 200 : 503).json({ ok: dbUp, db: dbUp ? "connected" : "disconnected", error: dbUp ? null : dbError });
