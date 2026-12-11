@@ -1,0 +1,15 @@
+{
+  "name": "hyper-v",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm --prefix hyperv-server install && npm --prefix hyperv-frontweb-js install",
+    "dev": "concurrently -n api,web -c magenta,cyan \"npm --prefix hyperv-server run dev\" \"npm --prefix hyperv-frontweb-js run dev\"",
+    "build": "npm --prefix hyperv-server run build && npm --prefix hyperv-frontweb-js run build",
+    "build:server": "npm --prefix hyperv-server run build",
+    "build:web": "npm --prefix hyperv-frontweb-js run build",
+    "start:server": "npm --prefix hyperv-server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
