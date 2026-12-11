@@ -20,7 +20,7 @@ const PORT = process.env.PORT || 4000;
 // localhost / 127.0.0.1 on any port are always allowed, so local dev works
 // even if Vite picks another port (5174...) or you open the site via 127.0.0.1.
 const normalizeOrigin = (o) => o.trim().replace(/\/+$/, "");
-const CORS_ORIGINS = (process.env.CORS_ORIGIN || "https://hyper-v.vercel.app")
+const CORS_ORIGINS = (process.env.CORS_ORIGIN || "*")
   .split(",")
   .map(normalizeOrigin)
   .filter(Boolean);
