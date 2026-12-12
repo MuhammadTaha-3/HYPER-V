@@ -79,10 +79,9 @@ accounts:
 - Set `ADMIN_PASSWORD` in `.env` — there's no default, login fails without it.
 - `POST /api/admin/login` checks the password and returns a random token.
 - Send that token as `Authorization: Bearer <token>` on every admin request.
-- Tokens live in memory only (a `Set`, not the database) and expire after 12
-  hours or on server restart, whichever comes first. That's fine for a
-  single internal admin tool; it wouldn't scale to multiple admins or a
-  multi-process deployment without moving sessions into the database.
+- Session token hashes are stored in MongoDB, so admin sessions work across
+  serverless instances. Tokens expire after 12 hours and are removed from the
+  database when the admin logs out.
 
 ### Inventory & concurrency
 

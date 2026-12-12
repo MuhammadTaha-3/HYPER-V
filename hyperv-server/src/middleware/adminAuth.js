@@ -1,33 +1,24 @@
 import crypto from "node:crypto";
+import { AdminSession } from "../db/models/AdminSession.js";
 
-// Simple in-memory session store. Good enough for a single-admin, single
-// -process internal tool — tokens are lost on restart (which just means
-// you'll need to log back in), and there's no need for a sessions table
-// in the database for this.
-const validTokens = new Set();
+// Persist token hashes so sessions work across serverless instances.
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-const tokenExpiry = new Map();
 
-export function createSession() {
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export async function createSession() {
   const token = crypto.randomBytes(32).toString("hex");
-  validTokens.add(token);
-  tokenExpiry.set(token, Date.now() + SESSION_TTL_MS);
+  await AdminSession.create({
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+  });
   return token;
 }
 
-export function destroySession(token) {
-  validTokens.delete(token);
-  tokenExpiry.delete(token);
-}
-
-function isValid(token) {
-  if (!token || !validTokens.has(token)) return false;
-  const expiresAt = tokenExpiry.get(token);
-  if (Date.now() > expiresAt) {
-    destroySession(token);
-    return false;
-  }
-  return true;
+export async function destroySession(token) {
+  await AdminSession.deleteOne({ tokenHash: hashToken(token) });
 }
 
 export function checkPassword(candidate) {
@@ -45,11 +36,18 @@ export function checkPassword(candidate) {
 }
 
 // Express middleware: require a valid `Authorization: Bearer <token>` header.
-export function requireAdmin(req, res, next) {
+export async function requireAdmin(req, res, next) {
   const header = req.headers.authorization ?? "";
   const [scheme, token] = header.split(" ");
 
-  if (scheme !== "Bearer" || !isValid(token)) {
+  if (
+    scheme !== "Bearer" ||
+    !token ||
+    !(await AdminSession.exists({
+      tokenHash: hashToken(token),
+      expiresAt: { $gt: new Date() },
+    }))
+  ) {
     return res.status(401).json({ error: "Not authenticated" });
   }
 

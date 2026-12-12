@@ -1,11 +1,15 @@
 import { Router } from "express";
-import { createSession, destroySession, checkPassword } from "../middleware/adminAuth.js";
+import {
+  createSession,
+  destroySession,
+  checkPassword,
+} from "../middleware/adminAuth.js";
 
 export const adminAuthRouter = Router();
 
 // POST /api/admin/login
 // body: { password }
-adminAuthRouter.post("/login", (req, res) => {
+adminAuthRouter.post("/login", async (req, res) => {
   const { password } = req.body ?? {};
 
   let ok;
@@ -20,14 +24,14 @@ adminAuthRouter.post("/login", (req, res) => {
     return res.status(401).json({ error: "Incorrect password" });
   }
 
-  const token = createSession();
+  const token = await createSession();
   res.json({ token });
 });
 
 // POST /api/admin/logout
-adminAuthRouter.post("/logout", (req, res) => {
+adminAuthRouter.post("/logout", async (req, res) => {
   const header = req.headers.authorization ?? "";
   const [, token] = header.split(" ");
-  if (token) destroySession(token);
+  if (token) await destroySession(token);
   res.json({ success: true });
 });
