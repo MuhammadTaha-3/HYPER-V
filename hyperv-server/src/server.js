@@ -41,8 +41,6 @@ app.use(
 );
 app.use(express.json());
 
-let dbError = null; // last MongoDB connection error, shown on /api/health
-
 app.get("/", (req, res) => {
   res.status(200).json({
     service: "HyperV API",
@@ -51,16 +49,23 @@ app.get("/", (req, res) => {
   });
 });
 
-app.get("/api/health", (req, res) => {
-  const dbUp = mongoose.connection.readyState === 1;
-  res.status(dbUp ? 200 : 503).json({ ok: dbUp, db: dbUp ? "connected" : "disconnected", error: dbUp ? null : dbError });
+app.use("/api", (req, res, next) => {
+  connectDB()
+    .then(() => next())
+    .catch((err) => {
+      console.error("Failed to connect to MongoDB:", err.message);
+      res.status(503).json({
+        error: "Database unavailable. Check MONGODB_URI and Atlas Network Access.",
+      });
+    });
 });
 
-// While MongoDB is down, answer with a clear 503 instead of hanging/crashing
-// (a crashed process is what shows up as "502 Bad Gateway" on Railway/Vercel).
-app.use("/api", (req, res, next) => {
-  if (mongoose.connection.readyState === 1) return next();
-  res.status(503).json({ error: "Database is not connected yet. Check MONGODB_URI and Atlas Network Access." });
+app.get("/api/health", (req, res) => {
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({
+    ok: dbUp,
+    db: dbUp ? "connected" : "disconnected",
+  });
 });
 
 app.use("/api/products", productsRouter);
@@ -93,13 +98,11 @@ async function connectWithRetry() {
   for (;;) {
     try {
       await connectDB();
-      dbError = null;
       return;
     } catch (err) {
-      dbError = err.message;
       console.error("Failed to connect to MongoDB:", err.message);
       console.error(
-        "Check MONGODB_URI in hyperv-server/.env (or Railway Variables), and that " +
+        "Check MONGODB_URI in hyperv-server/.env or deployment variables, and that " +
           "Atlas -> Network Access allows your server (0.0.0.0/0). Retrying in 10s..."
       );
       await new Promise((r) => setTimeout(r, 10000));
@@ -107,9 +110,13 @@ async function connectWithRetry() {
   }
 }
 
-// Start listening first so the platform's health check passes and /api/health
-// can report what's wrong, then keep retrying the database in the background.
-app.listen(PORT, () => {
-  console.log(`hyperv-server listening on port ${PORT}`);
-});
-connectWithRetry();
+// Vercel invokes the exported Express app per request; local and Railway
+// deployments run it as a long-lived server.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`hyperv-server listening on port ${PORT}`);
+  });
+  connectWithRetry();
+}
+
+export default app;

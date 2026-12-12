@@ -12,6 +12,13 @@ Two pieces, two platforms:
 Both hosting platforms offer free subdomains (`*.up.railway.app`,
 `*.vercel.app`) — no custom domain needed to get this live.
 
+The backend can also be deployed to Vercel: create a separate Vercel project
+with `hyperv-server` as its **Root Directory**, and add `MONGODB_URI`,
+`MONGODB_DB` (optional; defaults to `hyperv`), `ADMIN_PASSWORD`, and
+`CORS_ORIGIN` under **Project Settings → Environment Variables**. Redeploy
+after adding or changing variables. The frontend's `VITE_API_URL` must be set
+to this backend project's URL before building the frontend.
+
 ## 0. Push the project to GitHub
 
 Both platforms deploy from a Git repo.

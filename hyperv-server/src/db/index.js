@@ -2,11 +2,28 @@ import mongoose from "mongoose";
 import { Product } from "./models/Product.js";
 import { products as seedProducts } from "./seedData.js";
 
+let connectionPromise;
+
 export async function connectDB() {
+  if (connectionPromise) {
+    await connectionPromise;
+    return;
+  }
+  if (mongoose.connection.readyState === 1) return;
+
+  connectionPromise = connectAndSeed();
+  try {
+    await connectionPromise;
+  } finally {
+    connectionPromise = null;
+  }
+}
+
+async function connectAndSeed() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error(
-      "MONGODB_URI is not set. Add it to hyperv-server/.env — see .env.example."
+      "MONGODB_URI is not set. Configure it in the deployment environment — see .env.example."
     );
   }
 
